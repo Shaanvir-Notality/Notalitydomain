@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sketchbook Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Notality sketchbook prototype — single light theme, matching the app */
+  :root {
+    --paper: #ECEEF4;
+    --card: #FFFFFF;
+    --navy: #15213F;
+    --body: #52607A;
+    --muted: #6B7689;
+    --line: #E2E6EF;
+    --teal: #19C39F;
+    --teal-ink: #0E7A68;
+    --teal-wash: #E4F7F2;
+    --rec: #C62828;
+    --warn-ink: #8A4B12;
+    --warn-wash: #FDF0E3;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--navy);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 48px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .sub { margin: 0; color: var(--body); font-size: 14px; }
+
+  .card { background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .row > .grow { flex: 1 1 140px; min-width: 0; }
+
+  button { font-family: inherit; font-size: 15px; cursor: pointer; }
+  .btn { border: 1px solid #D5DBE7; border-radius: 12px; background: var(--card); color: var(--navy); font-weight: 600; padding: 12px 16px; min-height: 44px; }
+  .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn.rec { background: var(--rec); color: #fff; border-color: var(--rec); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; border: 1px solid #D5DBE7; border-radius: 11px; background: var(--card); color: var(--navy); font-weight: 500; min-height: 44px; }
+  .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); font-weight: 600; }
+
+  input[type="range"] { width: 100%; accent-color: var(--navy); }
+  select { font-family: inherit; font-size: 15px; padding: 11px 12px; min-height: 44px; border: 1px solid #D5DBE7; border-radius: 12px; background: var(--card); color: var(--navy); width: 100%; }
+  label { font-size: 14px; color: var(--body); }
+
+  .bars { display: flex; gap: 6px; }
+  .bar { flex: 1; text-align: center; padding: 14px 0; border-radius: 8px; background: #F1F3F8; font-weight: 600; font-size: 14px; }
+  .bar.on { background: var(--teal); color: #06251F; }
+
+  .beats { display: flex; justify-content: center; gap: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #CDD4E2; }
+  .dot.on { background: var(--navy); }
+
+  .timer { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+  .note { border-radius: 12px; padding: 13px 14px; font-size: 13px; line-height: 1.45; }
+  .note.warn { background: var(--warn-wash); color: var(--warn-ink); }
+  .note.info { background: var(--teal-wash); color: var(--teal-ink); }
+
+  .take { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .take.sel { border: 2px solid var(--teal); }
+  .take h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .meta { font-size: 13px; color: var(--muted); }
+  .nudge { display: flex; align-items: center; gap: 10px; border-top: 1px solid #EDF0F5; padding-top: 12px; }
+  .nudge span.val { min-width: 74px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .nudge button { width: 44px; height: 44px; border: 1px solid #D5DBE7; border-radius: 11px; background: var(--card); font-size: 19px; font-weight: 600; }
+
+  a.dl { color: var(--teal-ink); font-weight: 600; text-decoration: none; }
+  a.dl:hover { text-decoration: underline; }
+
+  .diag { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  code { font-size: 12px; background: #F1F3F8; padding: 1px 5px; border-radius: 4px; }
+  :focus-visible { outline: 3px solid var(--teal-ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Sketchbook Lab</h1>
+    <p class="sub">A throwaway rig for answering two questions: how bad is the mic bleed, and how late does the take come back?</p>
+  </header>
+
+  <div id="secWarn" class="note warn" hidden>
+    This page needs <strong>https</strong> or <strong>localhost</strong> to reach the microphone. Opening the file directly won't work.
+  </div>
+
+  <!-- backing -->
+  <section class="card">
+    <span class="label">BACKING</span>
+
+    <div class="row">
+      <div class="grow">
+        <label for="bpm">Tempo <strong id="bpmOut">72</strong> BPM</label>
+        <input type="range" id="bpm" min="40" max="200" value="72" step="1">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="grow">
+        <label for="sig">Time signature</label>
+        <select id="sig">
+          <option value="4" selected>4/4</option>
+          <option value="3">3/4</option>
+        </select>
+      </div>
+      <div class="grow">
+        <label for="prog">Chords</label>
+        <select id="prog">
+          <option value="Am,F,C,G" selected>Am F C G</option>
+          <option value="D,Bm,G,A">D Bm G A</option>
+          <option value="Cmaj7,Fmaj7,Em7,A7">Cmaj7 Fmaj7 Em7 A7</option>
+          <option value="">None — click only</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bars" id="bars"></div>
+    <div class="beats" id="beats"></div>
+
+    <div class="row">
+      <div class="grow">
+        <label for="clickVol">Click volume</label>
+        <input type="range" id="clickVol" min="0" max="100" value="70">
+      </div>
+      <div class="grow">
+        <label for="chordVol">Chord volume</label>
+        <input type="range" id="chordVol" min="0" max="100" value="55">
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="playBacking" type="button">Play backing</button>
+      <span class="diag" id="posOut">&nbsp;</span>
+    </div>
+  </section>
+
+  <!-- record -->
+  <section class="card">
+    <span class="label">RECORD</span>
+    <div class="row">
+      <span class="timer" id="timer">0:00</span>
+      <span class="grow meta" id="recState">Idle</span>
+    </div>
+    <div class="row">
+      <button class="btn rec grow" id="recBtn" type="button">Record with 1 bar count-in</button>
+      <button class="btn" id="stopBtn" type="button" disabled>Stop</button>
+    </div>
+    <div class="note info" id="micNote">Microphone not requested yet. Echo cancellation, noise suppression and auto gain will all be switched off &mdash; they are tuned for speech and wreck music.</div>
+    <div class="diag" id="micDiag"></div>
+  </section>
+
+  <!-- takes -->
+  <section>
+    <span class="label">TAKES</span>
+    <div id="takes" style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px">
+      <p class="sub" id="noTakes">Nothing recorded yet.</p>
+    </div>
+  </section>
+
+  <p class="sub">Listen for two things. Whether the click is audible inside your take &mdash; try it once on speakers and once on headphones. And whether your playing sits behind the beat when you play it back with the backing; if it does, work out how many milliseconds of nudge fixes it and tell me the number.</p>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null;
+  var masterClick = null, masterChord = null;
+
+  var state = {
+    bpm: 72,
+    beatsPerBar: 4,
+    chords: ["Am", "F", "C", "G"],
+    playing: false,
+    recording: false,
+    countInBeats: 0,
+    startCtxTime: 0,      // ctx time of global beat 0 (first musical beat)
+    nextBeat: 0,
+    nextBeatTime: 0,
+    timerId: null,
+    uiId: null
+  };
+
+  var takes = [];
+  var selected = -1;
+  var mediaStream = null, recorder = null, chunks = [], recStartCtx = 0, musicOffset = 0;
+  var activeSources = [];   // scheduled click/chord oscillators only
+  var takeSource = null;    // the recording being played back — kept out of activeSources
+  var stopTimer = null;
+
+  // ---------- chords ----------
+  var NOTE = { C:0, "C#":1, Db:1, D:2, "D#":3, Eb:3, E:4, F:5, "F#":6, Gb:6, G:7, "G#":8, Ab:8, A:9, "A#":10, Bb:10, B:11 };
+  var QUAL = { "": [0,4,7], "m": [0,3,7], "7": [0,4,7,10], "maj7": [0,4,7,11], "m7": [0,3,7,10], "dim": [0,3,6] };
+
+  function chordToMidi(name) {
+    var m = /^([A-G][#b]?)(.*)$/.exec(name);
+    if (!m) return [60, 64, 67];
+    var root = NOTE[m[1]];
+    if (root === undefined) root = 0;
+    var ivals = QUAL[m[2]] || QUAL[""];
+    var base = 48 + root;                 // C3..B3
+    if (base < 50) base += 12;
+    return ivals.map(function (i) { return base + i; });
+  }
+  function midiToHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+
+  // ---------- audio ----------
+  function ensureCtx() {
+    if (!ctx) {
+      ctx = new AC();
+      masterClick = ctx.createGain();
+      masterChord = ctx.createGain();
+      masterClick.connect(ctx.destination);
+      masterChord.connect(ctx.destination);
+      syncVolumes();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function syncVolumes() {
+    if (!ctx) return;
+    masterClick.gain.value = Number(document.getElementById("clickVol").value) / 100 * 0.6;
+    masterChord.gain.value = Number(document.getElementById("chordVol").value) / 100 * 0.25;
+  }
+
+  function playClick(time, accent) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "square";
+    o.frequency.value = accent ? 1600 : 1000;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(1, time + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.035);
+    o.connect(g); g.connect(masterClick);
+    o.start(time); o.stop(time + 0.05);
+  }
+
+  function playChord(time, name, dur) {
+    var notes = chordToMidi(name);
+    notes.forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.value = midiToHz(n);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.5, time + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.18, time + 0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      o.connect(g); g.connect(masterChord);
+      o.start(time); o.stop(time + dur + 0.05);
+      activeSources.push(o);
+    });
+  }
+
+  function beatDur() { return 60 / state.bpm; }
+
+  function scheduler() {
+    var ahead = 0.15;
+    while (state.nextBeatTime < ctx.currentTime + ahead) {
+      var b = state.nextBeat;                         // can be negative during count-in
+      var inBar = ((b % state.beatsPerBar) + state.beatsPerBar) % state.beatsPerBar;
+      playClick(state.nextBeatTime, inBar === 0);
+      if (b >= 0 && inBar === 0 && state.chords.length) {
+        var barIdx = Math.floor(b / state.beatsPerBar) % state.chords.length;
+        playChord(state.nextBeatTime, state.chords[barIdx], beatDur() * state.beatsPerBar * 0.92);
+      }
+      state.nextBeat += 1;
+      state.nextBeatTime += beatDur();
+    }
+  }
+
+  function startTransport(countInBars, atTime) {
+    ensureCtx();
+    stopTransport(false);
+    state.playing = true;
+    var t0 = atTime || (ctx.currentTime + 0.12);
+    var countBeats = countInBars * state.beatsPerBar;
+    state.nextBeat = -countBeats;
+    state.nextBeatTime = t0;
+    state.startCtxTime = t0 + countBeats * beatDur();
+    state.timerId = setInterval(scheduler, 25);
+    state.uiId = setInterval(paint, 50);
+    return state.startCtxTime;
+  }
+
+  function stopTransport(resetUi) {
+    state.playing = false;
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+    if (state.uiId) { clearInterval(state.uiId); state.uiId = null; }
+    activeSources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+    activeSources = [];
+    if (resetUi !== false) paintIdle();
+  }
+
+  // Stops the backing AND any take playing over it. startTransport() clears
+  // activeSources, so the take deliberately lives outside that list.
+  function stopEverything() {
+    if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+    stopTransport();
+    if (takeSource) { try { takeSource.stop(); } catch (e) {} takeSource = null; }
+  }
+
+  // ---------- ui ----------
+  function buildBars() {
+    var bars = document.getElementById("bars");
+    bars.textContent = "";
+    state.chords.forEach(function (c) {
+      var d = document.createElement("div");
+      d.className = "bar";
+      d.textContent = c;
+      bars.appendChild(d);
+    });
+    if (!state.chords.length) {
+      var d2 = document.createElement("div");
+      d2.className = "bar";
+      d2.textContent = "click only";
+      bars.appendChild(d2);
+    }
+    var beats = document.getElementById("beats");
+    beats.textContent = "";
+    for (var i = 0; i < state.beatsPerBar; i++) {
+      var s = document.createElement("span");
+      s.className = "dot";
+      beats.appendChild(s);
+    }
+  }
+
+  function paint() {
+    if (!ctx || !state.playing) return;
+    var elapsed = ctx.currentTime - state.startCtxTime;
+    var beat = Math.floor(elapsed / beatDur());
+    var inBar = ((beat % state.beatsPerBar) + state.beatsPerBar) % state.beatsPerBar;
+    var dots = document.querySelectorAll("#beats .dot");
+    for (var i = 0; i < dots.length; i++) dots[i].className = "dot" + (i === inBar ? " on" : "");
+    var barEls = document.querySelectorAll("#bars .bar");
+    var barIdx = state.chords.length ? ((Math.floor(beat / state.beatsPerBar) % state.chords.length) + state.chords.length) % state.chords.length : 0;
+    for (var j = 0; j < barEls.length; j++) barEls[j].className = "bar" + (j === barIdx && elapsed >= 0 ? " on" : "");
+    document.getElementById("posOut").textContent =
+      elapsed < 0 ? "count-in" : "bar " + (Math.floor(beat / state.beatsPerBar) + 1) + ", beat " + (inBar + 1);
+    if (state.recording) {
+      var secs = Math.max(0, ctx.currentTime - recStartCtx);
+      document.getElementById("timer").textContent =
+        Math.floor(secs / 60) + ":" + String(Math.floor(secs % 60)).padStart(2, "0");
+    }
+  }
+
+  function paintIdle() {
+    var dots = document.querySelectorAll("#beats .dot");
+    for (var i = 0; i < dots.length; i++) dots[i].className = "dot";
+    var barEls = document.querySelectorAll("#bars .bar");
+    for (var j = 0; j < barEls.length; j++) barEls[j].className = "bar";
+    document.getElementById("posOut").textContent = " ";
+  }
+
+  // ---------- controls ----------
+  document.getElementById("bpm").addEventListener("input", function (e) {
+    state.bpm = Number(e.target.value);
+    document.getElementById("bpmOut").textContent = state.bpm;
+  });
+  document.getElementById("sig").addEventListener("change", function (e) {
+    state.beatsPerBar = Number(e.target.value);
+    buildBars();
+  });
+  document.getElementById("prog").addEventListener("change", function (e) {
+    state.chords = e.target.value ? e.target.value.split(",") : [];
+    buildBars();
+  });
+  document.getElementById("clickVol").addEventListener("input", syncVolumes);
+  document.getElementById("chordVol").addEventListener("input", syncVolumes);
+
+  document.getElementById("playBacking").addEventListener("click", function () {
+    if (state.playing && !state.recording) { stopEverything(); this.textContent = "Play backing"; return; }
+    startTransport(0);
+    this.textContent = "Stop backing";
+  });
+
+  // ---------- recording ----------
+  function setMicNote(text, kind) {
+    var el = document.getElementById("micNote");
+    el.textContent = text;
+    el.className = "note " + (kind || "info");
+  }
+
+  async function getMic() {
+    if (mediaStream) return mediaStream;
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1
+      }
+    });
+    var track = mediaStream.getAudioTracks()[0];
+    var s = track.getSettings ? track.getSettings() : {};
+    document.getElementById("micDiag").textContent =
+      "Mic: " + (track.label || "default") +
+      " · echoCancellation=" + String(s.echoCancellation) +
+      " · noiseSuppression=" + String(s.noiseSuppression) +
+      " · autoGainControl=" + String(s.autoGainControl) +
+      " · sampleRate=" + String(s.sampleRate || (ctx && ctx.sampleRate));
+    setMicNote("Microphone live. If any of the three flags above reads true, the browser overrode the request and the test is less trustworthy.", "info");
+    return mediaStream;
+  }
+
+  document.getElementById("recBtn").addEventListener("click", async function () {
+    ensureCtx();
+    try {
+      await getMic();
+    } catch (err) {
+      setMicNote("Microphone refused: " + err.name + ". On a phone this usually means the page is not on https.", "warn");
+      return;
+    }
+    stopEverything();
+    chunks = [];
+    var mime = "";
+    ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].some(function (m) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) { mime = m; return true; }
+      return false;
+    });
+    recorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = finishTake;
+
+    recorder.start();
+    recStartCtx = ctx.currentTime;
+    state.recording = true;
+    var musicStart = startTransport(1);
+    musicOffset = musicStart - recStartCtx;
+
+    document.getElementById("recBtn").disabled = true;
+    document.getElementById("stopBtn").disabled = false;
+    document.getElementById("recState").textContent = "Recording — count-in first";
+  });
+
+  document.getElementById("stopBtn").addEventListener("click", function () {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    state.recording = false;
+    stopEverything();
+    document.getElementById("recBtn").disabled = false;
+    document.getElementById("stopBtn").disabled = true;
+    document.getElementById("recState").textContent = "Idle";
+    document.getElementById("playBacking").textContent = "Play backing";
+  });
+
+  function finishTake() {
+    var blob = new Blob(chunks, { type: chunks.length && chunks[0].type ? chunks[0].type : "audio/webm" });
+    var take = {
+      id: Date.now(),
+      blob: blob,
+      url: URL.createObjectURL(blob),
+      offset: musicOffset,
+      nudge: 0,
+      buffer: null,
+      bpm: state.bpm,
+      chords: state.chords.slice(),
+      beatsPerBar: state.beatsPerBar
+    };
+    takes.unshift(take);
+    selected = 0;
+    blob.arrayBuffer().then(function (ab) { return ctx.decodeAudioData(ab); })
+      .then(function (buf) { take.buffer = buf; renderTakes(); })
+      .catch(function () { renderTakes(); });
+    renderTakes();
+  }
+
+  function playTake(take, withBacking) {
+    ensureCtx();
+    stopEverything();
+    if (!take.buffer) return;
+
+    var n = take.nudge / 1000;                    // + = take later, - = take earlier
+    var t0 = ctx.currentTime + 0.2;
+    var takeStart = t0 + Math.max(0, n);
+    var backStart = t0 + Math.max(0, -n);
+
+    // Backing first: startTransport() wipes activeSources, so anything
+    // scheduled before this call would be cut off.
+    if (withBacking) {
+      state.bpm = take.bpm;
+      state.beatsPerBar = take.beatsPerBar;
+      state.chords = take.chords.slice();
+      document.getElementById("bpm").value = take.bpm;
+      document.getElementById("bpmOut").textContent = take.bpm;
+      document.getElementById("sig").value = String(take.beatsPerBar);
+      buildBars();
+      startTransport(0, backStart);
+    }
+
+    takeSource = ctx.createBufferSource();
+    takeSource.buffer = take.buffer;
+    takeSource.connect(ctx.destination);
+    takeSource.start(takeStart, Math.max(0, take.offset));
+
+    var dur = take.buffer.duration - Math.max(0, take.offset);
+    stopTimer = setTimeout(stopEverything, (dur + Math.abs(n) + 0.4) * 1000);
+  }
+
+  function renderTakes() {
+    var host = document.getElementById("takes");
+    host.textContent = "";
+    if (!takes.length) {
+      var p = document.createElement("p");
+      p.className = "sub";
+      p.textContent = "Nothing recorded yet.";
+      host.appendChild(p);
+      return;
+    }
+    takes.forEach(function (take, idx) {
+      var wrap = document.createElement("div");
+      wrap.className = "take" + (idx === selected ? " sel" : "");
+
+      var h = document.createElement("h3");
+      h.textContent = "Take " + (takes.length - idx);
+      wrap.appendChild(h);
+
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = take.buffer
+        ? take.buffer.duration.toFixed(1) + "s · " + take.bpm + " BPM · count-in trimmed at " + Math.round(take.offset * 1000) + " ms"
+        : "decoding…";
+      wrap.appendChild(meta);
+
+      var row = document.createElement("div");
+      row.className = "row";
+
+      var b1 = document.createElement("button");
+      b1.className = "btn";
+      b1.type = "button";
+      b1.textContent = "Play take";
+      b1.disabled = !take.buffer;
+      b1.addEventListener("click", function () { selected = idx; renderTakes(); playTake(take, false); });
+      row.appendChild(b1);
+
+      var b2 = document.createElement("button");
+      b2.className = "btn primary";
+      b2.type = "button";
+      b2.textContent = "Play with backing";
+      b2.disabled = !take.buffer;
+      b2.addEventListener("click", function () { selected = idx; renderTakes(); playTake(take, true); });
+      row.appendChild(b2);
+
+      var b3 = document.createElement("button");
+      b3.className = "btn";
+      b3.type = "button";
+      b3.textContent = "Stop";
+      b3.addEventListener("click", function () { stopEverything(); });
+      row.appendChild(b3);
+
+      var a = document.createElement("a");
+      a.className = "dl";
+      a.href = take.url;
+      a.download = "notality-take-" + take.id + (take.blob.type.indexOf("mp4") > -1 ? ".m4a" : ".webm");
+      a.textContent = "Download";
+      row.appendChild(a);
+
+      wrap.appendChild(row);
+
+      var nudge = document.createElement("div");
+      nudge.className = "nudge";
+      var lbl = document.createElement("span");
+      lbl.style.flex = "1";
+      lbl.style.fontSize = "13px";
+      lbl.textContent = "Nudge the take against the beat";
+      var minus = document.createElement("button");
+      minus.type = "button";
+      minus.setAttribute("aria-label", "Nudge earlier");
+      minus.textContent = "−";
+      var val = document.createElement("span");
+      val.className = "val";
+      val.textContent = take.nudge + " ms";
+      var plus = document.createElement("button");
+      plus.type = "button";
+      plus.setAttribute("aria-label", "Nudge later");
+      plus.textContent = "+";
+      minus.addEventListener("click", function () { take.nudge -= 10; val.textContent = take.nudge + " ms"; });
+      plus.addEventListener("click", function () { take.nudge += 10; val.textContent = take.nudge + " ms"; });
+      nudge.appendChild(lbl); nudge.appendChild(minus); nudge.appendChild(val); nudge.appendChild(plus);
+      wrap.appendChild(nudge);
+
+      host.appendChild(wrap);
+    });
+  }
+
+  // ---------- boot ----------
+  if (!window.isSecureContext) document.getElementById("secWarn").hidden = false;
+  buildBars();
+  renderTakes();
+})();
+</script>
+</body>
+</html>
